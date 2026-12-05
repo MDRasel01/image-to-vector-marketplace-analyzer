@@ -239,6 +239,99 @@ def create_vector_job(body: VectorJobCreate, db: Session = Depends(get_db),
     return {"id": job.id, "asset_id": asset.id, "status": job.status, "progress": 0}
 
 
+@router.post("/vectorize-direct")
+async def vectorize_direct(
+    file: UploadFile = File(...),
+    preset: str = Form("illustration"),
+    params_json: str = Form("{}"),
+    preprocess_json: str = Form("{}"),
+    db: Session = Depends(get_db),
+    user=Depends(deps.current_user),
+):
+    """Single-request stateless-safe vectorization fallback for serverless environments."""
+    data = await file.read()
+    try:
+        meta = validate_upload(data, file.content_type)
+    except ValueError as e:
+        return _err("invalid_upload", str(e), 422)
+
+    try:
+        raw_params = json.loads(params_json or "{}")
+    except Exception:
+        raw_params = {}
+    try:
+        pp = json.loads(preprocess_json or "{}")
+    except Exception:
+        pp = {}
+
+    project = Project(user_id=user.id, name=file.filename or "Untitled")
+    db.add(project); db.commit(); db.refresh(project)
+
+    sha = sha256_bytes(data)
+    storage = get_storage()
+    key = f"users/{user.id}/{project.id}/original_{sha[:16]}"
+    storage.put(key, data)
+    thumb = make_thumbnail(data)
+    tkey = key + "_thumb.png"
+    storage.put(tkey, thumb)
+
+    cls = classify_image(data)
+    asset = Asset(
+        project_id=project.id, original_storage_key=key,
+        preview_storage_key=tkey, mime=meta["mime"],
+        size_bytes=meta.get("size_bytes", len(data)),
+        width=meta["width"], height=meta["height"], sha256=sha,
+        image_class=cls.image_class,
+    )
+    db.add(asset); db.commit(); db.refresh(asset)
+
+    proc_png, pp_used = preprocess(data, PreprocessParams(
+        background=pp.get("background", "preserve"),
+        denoise=pp.get("denoise", False),
+        contrast_normalize=pp.get("contrast_normalize", False),
+    ))
+    engine = get_engine(settings.default_engine)
+    vparams = VectorizeParams.from_preset(preset or "")
+    for k, v in raw_params.items():
+        if hasattr(vparams, k):
+            setattr(vparams, k, v)
+    result = engine.vectorize(proc_png, vparams)
+
+    clean_svg = sanitize_svg(result.svg)
+    vrep = validate_svg(clean_svg)
+    vrep.metrics["render_check"] = render_sanity_check(clean_svg)
+
+    job = VectorJob(
+        asset_id=asset.id, engine=engine.name, engine_version=engine.version,
+        status="completed", progress=100,
+        params_json={"preset": preset, "params": raw_params, "preprocess": pp,
+                     "preprocess_used": pp_used, "engine_warnings": result.warnings},
+    )
+    db.add(job); db.commit(); db.refresh(job)
+
+    akey = f"users/{project.id}/{job.id}/artifact.svg"
+    storage.put(akey, clean_svg.encode("utf-8"))
+    art = VectorArtifact(
+        job_id=job.id, format="svg", storage_key=akey,
+        svg_metrics=vrep.metrics, validation_status=vrep.status,
+        validation_report=vrep.as_dict(), version=1,
+    )
+    db.add(art); db.commit(); db.refresh(art)
+
+    return {
+        "id": job.id,
+        "asset_id": asset.id,
+        "artifact_id": art.id,
+        "status": "completed",
+        "progress": 100,
+        "warnings": result.warnings,
+        "svg": clean_svg,
+        "metrics": vrep.metrics,
+        "validation_status": vrep.status,
+        "validation_report": vrep.as_dict(),
+    }
+
+
 @router.get("/vector-jobs/{job_id}")
 def get_vector_job(job_id: str, db: Session = Depends(get_db), user=Depends(deps.current_user)):
     job = db.get(VectorJob, job_id)

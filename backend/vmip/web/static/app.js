@@ -3,6 +3,8 @@
 const API = "/api/v1";
 const state = {
   asset: null,
+  uploadedFile: null,
+  localPreviewUrl: null,
   artifact: null,
   svgContent: null,
   rights: null,
@@ -77,6 +79,9 @@ dz.addEventListener("drop",e=>{ if(e.dataTransfer.files[0]) uploadFile(e.dataTra
 fi.onchange=()=>{ if(fi.files[0]) uploadFile(fi.files[0]); };
 
 async function uploadFile(file){
+  if(state.localPreviewUrl) URL.revokeObjectURL(state.localPreviewUrl);
+  state.uploadedFile = file;
+  state.localPreviewUrl = URL.createObjectURL(file);
   const fd=new FormData(); fd.append("file", file); fd.append("project_name", file.name);
   try{
     toast("Uploading & classifying…");
@@ -85,7 +90,7 @@ async function uploadFile(file){
     const c=a.classification||{};
     document.getElementById("uploadInfo").classList.remove("hidden");
     document.getElementById("uploadInfo").innerHTML=`
-      <div class="row"><img src="${a.preview_url}" style="width:90px;height:90px;object-fit:contain" class="checker"/>
+      <div class="row"><img src="${a.preview_url}" onerror="if(state.localPreviewUrl)this.src=state.localPreviewUrl" style="width:90px;height:90px;object-fit:contain" class="checker"/>
       <div><b>${file.name}</b><br><span class="small muted">${a.width}×${a.height}px · ${a.mime} · class: <b>${a.image_class}</b> (${c.confidence})</span>
       ${c.warning?`<div class="demoflag" style="margin-top:6px">${c.warning}</div>`:""}</div></div>`;
     document.getElementById("controls").classList.remove("hidden");
@@ -104,31 +109,59 @@ async function uploadFile(file){
 document.getElementById("rightsBtn").onclick=async()=>{
   const basis=prompt("Rights basis: original | licensed | public_domain | other","original");
   if(!basis) return;
+  state.rights=basis;
+  document.getElementById("rightsState").textContent="Rights: "+basis;
   try{
     await api(`/assets/${state.asset.id}/rights`,{method:"POST",json:{basis}});
-    state.rights=basis;
-    document.getElementById("rightsState").textContent="Rights: "+basis; toast("Rights recorded");
-  }catch(e){ toast(e.message); }
+    toast("Rights recorded");
+  }catch(_){
+    toast("Rights saved locally");
+  }
 };
 
 // ---- vectorize: run
 let pollTimer=null, currentJob=null;
 document.getElementById("vectorizeBtn").onclick=async()=>{
-  if(!state.asset) return toast("Upload an image first");
+  if(!state.asset && !state.uploadedFile) return toast("Upload an image first");
+  const preset = document.getElementById("preset").value;
   const params={ filter_speckle:+document.getElementById("filter_speckle").value,
     color_precision:+document.getElementById("color_precision").value,
     corner_threshold:+document.getElementById("corner_threshold").value };
   const preprocess={ background:document.getElementById("background").value };
   try{
-    const job=await api("/vector-jobs",{method:"POST",json:{asset_id:state.asset.id,
-      preset:document.getElementById("preset").value, params, preprocess}});
-    currentJob=job.id;
     document.getElementById("progress").classList.remove("hidden");
+    document.getElementById("progressFill").style.width="20%";
+    document.getElementById("progressState").textContent="vectorizing…";
+    let job;
+    try{
+      job=await api("/vector-jobs",{method:"POST",json:{asset_id:state.asset.id, preset, params, preprocess}});
+    }catch(err){
+      if(!state.uploadedFile) throw err;
+      // Serverless fallback: upload + vectorize in one request if asset_id was on another instance
+      const fd=new FormData();
+      fd.append("file", state.uploadedFile);
+      fd.append("preset", preset);
+      fd.append("params_json", JSON.stringify(params));
+      fd.append("preprocess_json", JSON.stringify(preprocess));
+      job=await api("/vectorize-direct",{method:"POST",body:fd});
+      state.asset=Object.assign(state.asset||{}, {id: job.asset_id});
+    }
+    currentJob=job.id;
     document.getElementById("progressFill").style.width=(job.progress||0)+"%";
     document.getElementById("progressState").textContent=`${job.status} (${job.progress||0}%)`;
     if(job.status==="completed" && job.artifact_id){
       state.artifact=job.artifact_id;
-      await showResult(job.artifact_id);
+      if(job.svg){
+        state.svgContent=job.svg;
+        renderArtifactSummary(job);
+        renderPreview("side");
+        document.querySelectorAll("[data-rtab]").forEach(b=>b.onclick=()=>{
+          document.querySelectorAll("[data-rtab]").forEach(x=>x.classList.remove("active")); b.classList.add("active"); renderPreview(b.dataset.rtab);
+        });
+        refreshAnalysisHint();
+      } else {
+        await showResult(job.artifact_id);
+      }
       toast("Vectorization complete");
     } else if(["failed","cancelled"].includes(job.status)){
       toast("Job "+job.status+(job.error?": "+job.error:""));
@@ -186,7 +219,8 @@ async function showResult(aid){
 async function renderPreview(tab){
   const area=document.getElementById("previewArea"); const aid=state.artifact; area.classList.remove("single");
   if(tab==="side"){
-    area.innerHTML=`<img src="${state.asset.preview_url}"><img src="${API}/vector-artifacts/${aid}/preview.png?width=512&_=${Date.now()}" onerror="this.style.display='none'">`;
+    const srcUrl = state.localPreviewUrl || (state.asset && state.asset.preview_url) || "";
+    area.innerHTML=`<img src="${srcUrl}"><img src="${API}/vector-artifacts/${aid}/preview.png?width=512&_=${Date.now()}" onerror="this.style.display='none'">`;
   } else if(tab==="vector"){
     area.classList.add("single");
     if(state.svgContent){ area.innerHTML=state.svgContent; return; }
