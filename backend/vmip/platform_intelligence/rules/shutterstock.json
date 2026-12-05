@@ -1,0 +1,112 @@
+{
+  "platform": {
+    "slug": "shutterstock",
+    "name": "Shutterstock",
+    "marketplace_type": "microstock",
+    "enabled": true,
+    "accepts_vector_upload": true,
+    "notes": "Vectors accepted only as EPS 8 / EPS 10. Verify live rules before release (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "ss_vector_quality",
+      "url": "https://submit.shutterstock.com/help/en/articles/10594650-vector-and-illustration-quality-requirements",
+      "title": "Vector and Illustration Quality Requirements — Shutterstock Contributor",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    },
+    {
+      "id": "ss_tech_reqs",
+      "url": "https://intercom.help/shutterstock-contributor/en/articles/10617390-what-are-the-technical-requirements-for-images",
+      "title": "Technical requirements for images — Shutterstock Contributor",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "shutterstock.format_eps",
+      "rule_title": "Vectors must be EPS 8 or EPS 10",
+      "rule_text_summary": "Vectors must be saved to an EPS 8 or EPS 10 format to be submitted. Files in other formats are not suitable for the Creative marketplace.",
+      "category": "technical",
+      "severity": "blocker",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "format_support", "accepted": ["eps"]},
+      "limitations": "This tool exports EPS via CairoSVG PostScript; verify EPS 8/10 compatibility in a vector editor before upload.",
+      "source_url": "https://submit.shutterstock.com/help/en/articles/10594650-vector-and-illustration-quality-requirements",
+      "source_title": "Vector and Illustration Quality Requirements — Shutterstock",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "shutterstock.no_raster_effects",
+      "rule_title": "No raster effects / embedded bitmaps in the EPS",
+      "rule_text_summary": "Effects and techniques that are not compatible with EPS 8/10 (e.g. raster effects, embedded bitmaps) will cause vector file components to be rejected. The in-situ preview must match the EPS content.",
+      "category": "vector_construction",
+      "severity": "blocker",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "no_embedded_raster"},
+      "limitations": "Detects embedded raster in SVG prior to EPS export.",
+      "source_url": "https://submit.shutterstock.com/help/en/articles/10594650-vector-and-illustration-quality-requirements",
+      "source_title": "Vector and Illustration Quality Requirements — Shutterstock",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "shutterstock.remove_hidden_offartboard",
+      "rule_title": "Remove hidden layers and off-artboard objects",
+      "rule_text_summary": "All objects outside the artboard and all hidden layers must be removed from the file before submitting.",
+      "category": "vector_construction",
+      "severity": "warning",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "manual_review", "prompt": "Have you removed hidden layers and off-artboard objects?"},
+      "limitations": "Hidden/off-artboard objects cannot be reliably detected from exported SVG.",
+      "source_url": "https://submit.shutterstock.com/help/en/articles/10594650-vector-and-illustration-quality-requirements",
+      "source_title": "Vector and Illustration Quality Requirements — Shutterstock",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "shutterstock.color_profile",
+      "rule_title": "sRGB colour profile recommended",
+      "rule_text_summary": "Content should use the sRGB colour profile; other profiles may be altered during conversion.",
+      "category": "file_technical",
+      "severity": "informational",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "informational"},
+      "limitations": "Colour profile is not enforced by the SVG itself.",
+      "source_url": "https://intercom.help/shutterstock-contributor/en/articles/10617390-what-are-the-technical-requirements-for-images",
+      "source_title": "Technical requirements for images — Shutterstock",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "shutterstock.ip_rights",
+      "rule_title": "Original work / rights required",
+      "rule_text_summary": "Submissions must meet legal and compliance requirements; contributors retain copyright and must have the right to submit the content.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "IP risk is a signal, not legal clearance.",
+      "source_url": "https://submit.shutterstock.com/help/en/articles/10617412-how-do-i-submit-vector-illustrations-for-review",
+      "source_title": "How do I submit vector illustrations for review — Shutterstock",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    }
+  ]
+}

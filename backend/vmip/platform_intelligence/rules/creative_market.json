@@ -1,0 +1,112 @@
+{
+  "platform": {
+    "slug": "creative_market",
+    "name": "Creative Market",
+    "marketplace_type": "digital_assets",
+    "enabled": true,
+    "accepts_vector_upload": true,
+    "notes": "Sells packaged digital products (ZIP) including SVG/EPS/AI. Verify live rules (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "cm_quality",
+      "url": "https://support.creativemarket.com/hc/en-us/articles/1260803918269",
+      "title": "Quality Guidelines for Graphics — Creative Market",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    },
+    {
+      "id": "cm_filetypes",
+      "url": "https://support.creativemarket.com/hc/en-us/articles/213153198",
+      "title": "File Types and Formats — Creative Market",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "creative_market.formats",
+      "rule_title": "Supported graphic formats include SVG, EPS, AI",
+      "rule_text_summary": "Recommended graphic file formats include PNG, JPEG, GIF, TIFF, PSD, PDF, SVG, EPS and AI. Vector products are commonly delivered as AI/EPS/SVG.",
+      "category": "technical",
+      "severity": "warning",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "format_support", "accepted": ["svg", "eps", "pdf", "ai", "png"]},
+      "limitations": "Creative Market products are packaged ZIPs; file organization matters as much as format.",
+      "source_url": "https://support.creativemarket.com/hc/en-us/articles/213153198",
+      "source_title": "File Types and Formats — Creative Market",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "creative_market.quality_min",
+      "rule_title": "Recommended min 1920×1080, 300 DPI",
+      "rule_text_summary": "Recommended size is at least 1,920×1,080 px (HD) and resolution of 300 DPI for graphics quality.",
+      "category": "file_technical",
+      "severity": "warning",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "min_dimension_px", "min_w": 1920, "min_h": 1080},
+      "limitations": "For vectors, raster previews/components should meet these; vector geometry is resolution-independent.",
+      "source_url": "https://support.creativemarket.com/hc/en-us/articles/1260803918269",
+      "source_title": "Quality Guidelines for Graphics — Creative Market",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "creative_market.product_packaging",
+      "rule_title": "Organized product package + third-party asset disclosure",
+      "rule_text_summary": "Products should be well organized (named ZIP), note software compatibility, and include a help/tutorial file mentioning any third-party assets linked.",
+      "category": "licensing",
+      "severity": "warning",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "manual_review", "prompt": "Is the product packaged with clear files, compatibility notes and third-party asset disclosure?"},
+      "limitations": "Packaging is prepared by the seller outside this tool.",
+      "source_url": "https://support.creativemarket.com/hc/en-us/articles/1260803918309",
+      "source_title": "Shop Owner Upload Guidelines — Creative Market",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "creative_market.no_embedded_raster",
+      "rule_title": "Vector products should be genuine vectors",
+      "rule_text_summary": "Vector products should contain scalable vector geometry, not a raster disguised as a vector.",
+      "category": "vector_construction",
+      "severity": "critical",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "no_embedded_raster"},
+      "limitations": "Detects embedded raster in SVG.",
+      "source_url": "https://support.creativemarket.com/hc/en-us/articles/1260803918269",
+      "source_title": "Quality Guidelines for Graphics — Creative Market",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "needs_review",
+      "version": "1.0.0"
+    },
+    {
+      "id": "creative_market.ip_rights",
+      "rule_title": "Original work / licensing",
+      "rule_text_summary": "Products must be the seller's own work or appropriately licensed, with licensing terms declared.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "IP risk is a signal, not legal clearance.",
+      "source_url": "https://support.creativemarket.com/hc/en-us/articles/1260803906370-Shop-Owner-Upload-Guidelines",
+      "source_title": "Shop Owner Upload Guidelines — Creative Market",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    }
+  ]
+}

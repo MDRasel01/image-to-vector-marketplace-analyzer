@@ -1,0 +1,153 @@
+{
+  "platform": {
+    "slug": "adobe_stock",
+    "name": "Adobe Stock",
+    "marketplace_type": "microstock",
+    "enabled": true,
+    "accepts_vector_upload": true,
+    "notes": "Accepts AI, EPS, SVG vectors. Verify live rules before release (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "adobe_vector_overview",
+      "url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-vectors/vector-submission-overview.html",
+      "title": "Vector submission overview — Adobe Stock Contributor",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": "2026-06-11",
+      "status": "verified"
+    },
+    {
+      "id": "adobe_vector_design",
+      "url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-vectors/design-requirements-for-vector-submissions.html",
+      "title": "Design requirements for vector submissions — Adobe Stock",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": "2026-06-11",
+      "status": "verified"
+    },
+    {
+      "id": "adobe_genai",
+      "url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-generative-ai-content/generative-ai-content-guidelines.html",
+      "title": "Generative AI content guidelines — Adobe Stock",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": "2026-06-11",
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "adobe_stock.format",
+      "rule_title": "Accepted vector formats: AI, EPS, SVG",
+      "rule_text_summary": "Vectors must be submitted as AI, EPS or SVG. Files saved in ZIP folders or uploaded as JPEG are not accepted as vectors.",
+      "category": "technical",
+      "severity": "blocker",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "format_support", "accepted": ["svg", "eps", "ai"]},
+      "limitations": "AI output is out of scope in this tool; SVG/EPS exports are supported.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-vectors/vector-submission-overview.html",
+      "source_title": "Vector submission overview — Adobe Stock Contributor",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "adobe_stock.no_embedded_raster",
+      "rule_title": "No embedded raster / bitmap inside the vector",
+      "rule_text_summary": "Vector submissions should be clean, editable vectors free of embedded JPEG/raster content and free of locked or hidden layers.",
+      "category": "vector_construction",
+      "severity": "blocker",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "no_embedded_raster"},
+      "limitations": "Detects embedded <image> elements in SVG; cannot inspect proprietary AI internals.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-vectors/design-requirements-for-vector-submissions.html",
+      "source_title": "Design requirements for vector submissions — Adobe Stock",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "adobe_stock.max_file_size",
+      "rule_title": "Maximum file size 45 MB",
+      "rule_text_summary": "The maximum vector file size is 45 MB. EPS files larger than 15MP can use EPS Transparency Presets at 72PPI to stay under the limit.",
+      "category": "file_technical",
+      "severity": "critical",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "max_file_bytes", "max_bytes": 47185920},
+      "limitations": "Checks the generated SVG size; final EPS/AI size may differ after export.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/help/vector-requirements.html",
+      "source_title": "Adobe Stock vector requirements",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "adobe_stock.artboard_size",
+      "rule_title": "Artboard size 15 MP–65 MP, offset (0,0), RGB",
+      "rule_text_summary": "Recommended artboard size is between 15 and 65 megapixels for optimal usage, artboard offset at the (0,0) upper-left corner, document colour mode RGB.",
+      "category": "file_technical",
+      "severity": "warning",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "artboard_megapixels", "min_mp": 15, "max_mp": 65},
+      "limitations": "Artboard size is taken from the source image dimensions; set your export artboard accordingly.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-vectors/design-requirements-for-vector-submissions.html",
+      "source_title": "Design requirements for vector submissions — Adobe Stock",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "adobe_stock.genai_label",
+      "rule_title": "Label generative-AI vectors (e.g. text-to-vector)",
+      "rule_text_summary": "If generative-AI tools (such as text-to-vector) created or added a primary subject, the content must be labelled as generative AI and meet the generative AI requirements before submission.",
+      "category": "ai_content",
+      "severity": "critical",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "manual_review", "prompt": "Was this design created or substantially altered with generative-AI tools?"},
+      "limitations": "The tool cannot reliably detect AI provenance; user declaration is required.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-generative-ai-content/generative-ai-content-guidelines.html",
+      "source_title": "Generative AI content guidelines — Adobe Stock",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "adobe_stock.no_trademark_keywords",
+      "rule_title": "No trademarked names / artist names in title or keywords",
+      "rule_text_summary": "Do not use trademarked names (e.g. well-known brands), camera specifications, content-type words, names of artists, real known people, fictional characters, or references to creative works in titles or keywords.",
+      "category": "metadata",
+      "severity": "critical",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "metadata_trademark_scan"},
+      "limitations": "Trademark detection is a risk signal via keyword scanning, not a legal determination.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/help/vector-requirements.html",
+      "source_title": "Adobe Stock vector requirements",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "adobe_stock.ip_rights",
+      "rule_title": "Must own rights / originality",
+      "rule_text_summary": "Contributors must hold all necessary rights and submit only their own work; references to third-party intellectual property are not allowed.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "Cannot provide legal clearance; relies on user rights declaration + IP risk signals.",
+      "source_url": "https://helpx.adobe.com/stock/contributor/submit-your-content/submit-vectors/legal-requirements-for-vector-submissions.html",
+      "source_title": "Legal requirements for vector submissions — Adobe Stock",
+      "source_published_at": "2026-06-11",
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    }
+  ]
+}

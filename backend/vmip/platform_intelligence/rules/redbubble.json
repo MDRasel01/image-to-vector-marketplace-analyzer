@@ -1,0 +1,96 @@
+{
+  "platform": {
+    "slug": "redbubble",
+    "name": "Redbubble",
+    "marketplace_type": "pod",
+    "enabled": true,
+    "accepts_vector_upload": false,
+    "notes": "Raster POD marketplace (PNG/JPEG/GIF). Vectors must be exported to a high-resolution PNG. Verify live rules (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "rb_dimensions",
+      "url": "https://help.redbubble.com/hc/en-us/articles/202270679",
+      "title": "Product dimension requirements — Redbubble Help",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    },
+    {
+      "id": "rb_ip",
+      "url": "https://help.redbubble.com/hc/en-us/articles/360052266151",
+      "title": "Is it okay to upload an image I found? — Redbubble Help",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "redbubble.raster_required",
+      "rule_title": "Upload a high-resolution raster (PNG), not SVG",
+      "rule_text_summary": "Redbubble is a raster print-on-demand marketplace; designs are uploaded as a single high-resolution image file (PNG recommended for transparency). Export your vector to PNG before uploading.",
+      "category": "technical",
+      "severity": "blocker",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "format_support", "accepted": ["png", "jpg", "gif"]},
+      "limitations": "This tool exports PNG from the vector; choose a size that satisfies product dimension requirements.",
+      "source_url": "https://help.redbubble.com/hc/en-us/articles/202270679",
+      "source_title": "Product dimension requirements — Redbubble",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "redbubble.resolution",
+      "rule_title": "High resolution for full product range (up to 7632×6480)",
+      "rule_text_summary": "Each product has a minimum pixel dimension. Redbubble recommends designing large (e.g. ~7632×6480 px for the widest product range); stickers up to 2800×2800 px. Max upload file size 25 MB.",
+      "category": "file_technical",
+      "severity": "warning",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "min_export_px", "recommend_w": 7632, "recommend_h": 6480, "max_file_bytes": 26214400},
+      "limitations": "Exact minimums vary per product; vectors scale cleanly so set a large export size.",
+      "source_url": "https://help.redbubble.com/hc/en-us/articles/202270679",
+      "source_title": "Product dimension requirements — Redbubble",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "redbubble.color_rgb",
+      "rule_title": "Upload in RGB/sRGB",
+      "rule_text_summary": "Artwork must be uploaded in RGB colour format (sRGB); designing in CMYK then converting is recommended for predictable colour.",
+      "category": "file_technical",
+      "severity": "informational",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "informational"},
+      "limitations": "Colour handling occurs at export.",
+      "source_url": "https://blog.redbubble.com/2018/05/uploading-on-redbubble/",
+      "source_title": "Uploading on Redbubble",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "needs_review",
+      "version": "1.0.0"
+    },
+    {
+      "id": "redbubble.original_only",
+      "rule_title": "Original artwork only / IP + publicity rights",
+      "rule_text_summary": "The marketplace is for original artwork; found images are generally not allowed, and uploads must comply with the Intellectual Property and Publicity Rights Policy.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "IP/likeness risk is a signal, not legal clearance.",
+      "source_url": "https://help.redbubble.com/hc/en-us/articles/360052266151",
+      "source_title": "Is it okay to upload an image I found? — Redbubble",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    }
+  ]
+}

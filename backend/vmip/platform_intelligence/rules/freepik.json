@@ -1,0 +1,103 @@
+{
+  "platform": {
+    "slug": "freepik",
+    "name": "Freepik",
+    "marketplace_type": "stock_graphics",
+    "enabled": true,
+    "accepts_vector_upload": true,
+    "notes": "Vectors uploaded as editable .eps plus a .jpg preview (same filename). Verify live rules (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "freepik_faq",
+      "url": "https://www.freepik.com/ai/faq/faqs-for-contributors",
+      "title": "FAQs for contributors — Freepik",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "freepik.format_eps_preview",
+      "rule_title": "Editable .eps + .jpg preview with identical names",
+      "rule_text_summary": "To upload a vector you must provide the editable file in .eps format and a preview image in .jpg format, and both files must have the same name.",
+      "category": "technical",
+      "severity": "blocker",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "format_support", "accepted": ["eps"]},
+      "limitations": "The tool exports EPS + a JPG preview; name pairing is the contributor's responsibility at upload.",
+      "source_url": "https://www.freepik.com/ai/faq/faqs-for-contributors",
+      "source_title": "FAQs for contributors — Freepik",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "freepik.new_contributor_batch",
+      "rule_title": "New contributors must submit 150–200 assets",
+      "rule_text_summary": "New contributors must upload between 150 and 200 assets to be able to submit the batch for review; fewer or more disables the submit action.",
+      "category": "account",
+      "severity": "informational",
+      "applicability": {"account_type": "new_contributor"},
+      "implementation_logic": {"type": "informational"},
+      "limitations": "Account-level requirement; not assessable from a single artwork.",
+      "source_url": "https://www.freepik.com/ai/faq/faqs-for-contributors",
+      "source_title": "FAQs for contributors — Freepik",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "freepik.no_embedded_raster",
+      "rule_title": "Clean editable vector (no embedded raster)",
+      "rule_text_summary": "Editable vector files should contain genuine vector geometry rather than an embedded bitmap.",
+      "category": "vector_construction",
+      "severity": "critical",
+      "applicability": {"asset_type": "vector"},
+      "implementation_logic": {"type": "no_embedded_raster"},
+      "limitations": "Detects embedded raster in SVG prior to EPS export.",
+      "source_url": "https://www.freepik.com/ai/faq/faqs-for-contributors",
+      "source_title": "FAQs for contributors — Freepik",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "needs_review",
+      "version": "1.0.0"
+    },
+    {
+      "id": "freepik.ai_policy",
+      "rule_title": "AI-generated content policy applies",
+      "rule_text_summary": "Freepik operates AI-content policies; some programs/challenges exclude AI-generated content and plagiarism/third-party IP is disqualifying. Confirm the current content-type rules for your upload.",
+      "category": "ai_content",
+      "severity": "warning",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "manual_review", "prompt": "Does your upload comply with Freepik's current AI-content policy?"},
+      "limitations": "AI-content policy details vary by program and change frequently; verify before upload.",
+      "source_url": "https://www.freepik.com/ai/faq/faqs-for-contributors",
+      "source_title": "FAQs for contributors — Freepik",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "needs_review",
+      "version": "1.0.0"
+    },
+    {
+      "id": "freepik.ip_rights",
+      "rule_title": "Original content / rights required",
+      "rule_text_summary": "Uploaded resources must be original and must not infringe third-party IP or copyright.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "IP risk is a signal, not legal clearance.",
+      "source_url": "https://www.freepik.com/ai/faq/faqs-for-contributors",
+      "source_title": "FAQs for contributors — Freepik",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    }
+  ]
+}

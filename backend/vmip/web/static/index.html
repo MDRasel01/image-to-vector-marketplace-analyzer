@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Market Intelligence Platform</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">▚ VMIP <span>Vector Market Intelligence</span></div>
+  <nav id="nav">
+    <button data-view="dashboard" class="active">Dashboard</button>
+    <button data-view="vectorize">Vectorize</button>
+    <button data-view="analysis">Platform Analysis</button>
+    <button data-view="history">Submission History</button>
+    <button data-view="rules">Rules Library</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+</header>
+
+<main id="app">
+
+  <!-- DASHBOARD -->
+  <section data-panel="dashboard" class="panel active">
+    <h1>Dashboard</h1>
+    <p class="muted">Convert raster artwork into genuine editable vectors, then check platform readiness and market opportunity with source-linked evidence.</p>
+    <div class="grid cards" id="dash-cards"></div>
+    <h2>Recent projects</h2>
+    <div id="dash-projects" class="list"></div>
+  </section>
+
+  <!-- VECTORIZE -->
+  <section data-panel="vectorize" class="panel">
+    <h1>Vectorize</h1>
+    <div class="grid two">
+      <div>
+        <div id="dropzone" class="dropzone">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff" hidden>
+          <p><b>Drop an image</b> or click to choose</p>
+          <p class="muted small">PNG, JPG, WebP, BMP, TIFF · validated server-side</p>
+        </div>
+        <div id="uploadInfo" class="box hidden"></div>
+
+        <div id="controls" class="box hidden">
+          <h3>Vectorization controls</h3>
+          <label>Preset
+            <select id="preset">
+              <option value="illustration">Illustration (full-colour)</option>
+              <option value="logo">Logo-like</option>
+              <option value="line_art">Line art / monochrome</option>
+              <option value="pattern">Pattern</option>
+              <option value="detailed">Detailed art</option>
+              <option value="photo_warning">Photo (warning)</option>
+            </select>
+          </label>
+          <details>
+            <summary>Advanced controls</summary>
+            <label>Filter speckle <input type="range" id="filter_speckle" min="0" max="16" value="4"><span id="filter_speckle_v">4</span></label>
+            <label>Color precision <input type="range" id="color_precision" min="1" max="8" value="6"><span id="color_precision_v">6</span></label>
+            <label>Corner threshold <input type="range" id="corner_threshold" min="0" max="120" value="60"><span id="corner_threshold_v">60</span></label>
+            <label>Background
+              <select id="background"><option value="preserve">Preserve</option><option value="remove">Remove (flat)</option><option value="white">White</option></select>
+            </label>
+          </details>
+          <div class="row">
+            <button id="rightsBtn" class="ghost">Declare rights…</button>
+            <button id="vectorizeBtn" class="primary">Vectorize</button>
+          </div>
+          <div id="rightsState" class="small muted"></div>
+        </div>
+
+        <div id="progress" class="box hidden">
+          <h3>Progress</h3>
+          <div class="progressbar"><div id="progressFill"></div></div>
+          <p id="progressState" class="small"></p>
+          <button id="cancelBtn" class="ghost small">Cancel</button>
+        </div>
+      </div>
+
+      <div>
+        <div id="result" class="box hidden">
+          <h3>Result</h3>
+          <div class="tabs">
+            <button data-rtab="side" class="active">Side-by-side</button>
+            <button data-rtab="vector">Vector</button>
+            <button data-rtab="outline">Outline</button>
+          </div>
+          <div class="previewArea checker" id="previewArea"></div>
+          <div id="metrics" class="metrics"></div>
+          <div id="validationChecks" class="checks"></div>
+          <div class="row">
+            <button id="refineBtn" class="ghost">Refine (speckle/precision)</button>
+            <select id="exportFmt"><option>svg</option><option>pdf</option><option>eps</option><option>png</option></select>
+            <button id="downloadBtn" class="primary">Download</button>
+            <button id="toAnalysis" class="primary">Analyze platforms →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYSIS -->
+  <section data-panel="analysis" class="panel">
+    <h1>Platform Analysis</h1>
+    <p id="analysisHint" class="muted">Vectorize an image first, then run analysis. Scores show evidence, confidence and data coverage.</p>
+    <div class="row">
+      <input id="metaTitle" placeholder="Title / subject (optional)" />
+      <input id="metaKeywords" placeholder="keywords, comma, separated" />
+      <button id="runAnalysisBtn" class="primary" disabled>Run analysis</button>
+    </div>
+    <div id="comparisonTable"></div>
+    <div id="platformDetail"></div>
+    <div class="row hidden" id="reportActions">
+      <a id="reportHtmlLink" class="ghost" target="_blank">Open full report (HTML)</a>
+      <a id="reportJsonLink" class="ghost" target="_blank">Report JSON</a>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section data-panel="history" class="panel">
+    <h1>Submission History</h1>
+    <p class="muted">Record real approvals, rejections, downloads and sales. This first-party data is what later enables calibrated probability (disabled until gates pass).</p>
+    <div id="historyList" class="list"></div>
+    <div class="box">
+      <h3>Record an outcome</h3>
+      <div class="row">
+        <input id="soArtifact" placeholder="artifact id" />
+        <select id="soPlatform"></select>
+        <select id="soOutcome"><option>approved</option><option>rejected</option><option>pending</option></select>
+        <input id="soReason" placeholder="reason (taxonomy, optional)" />
+        <button id="soBtn" class="primary">Save outcome</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RULES -->
+  <section data-panel="rules" class="panel">
+    <h1>Rules Library</h1>
+    <p class="muted">Official policies with source URL, verification status and last-verified date. Rules are re-verified before each release (spec §21).</p>
+    <div id="rulesPlatforms" class="tabs"></div>
+    <div id="rulesList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section data-panel="settings" class="panel">
+    <h1>Settings</h1>
+    <div class="box">
+      <h3>Identity (MVP)</h3>
+      <label>Your email (tenant isolation) <input id="userEmail" placeholder="demo@vmip.local"></label>
+      <p class="small muted">Production replaces this with real authentication. All reads are scoped to this owner.</p>
+    </div>
+    <div class="box"><h3>Engines</h3><div id="engineStatus"></div></div>
+    <div class="box"><h3>Market data connectors</h3><div id="connectorStatus"></div>
+      <p class="small muted">Connectors are disabled until an operator configures a permitted data source. The UI shows a truthful "unavailable" state rather than fabricating numbers.</p>
+    </div>
+    <div class="box"><h3>Prediction</h3><div id="predictionStatus"></div></div>
+  </section>
+
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

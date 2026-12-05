@@ -1,0 +1,80 @@
+{
+  "platform": {
+    "slug": "teepublic",
+    "name": "TeePublic",
+    "marketplace_type": "pod",
+    "enabled": true,
+    "accepts_vector_upload": false,
+    "notes": "Raster POD marketplace. Transparent PNG required. Vectors must be exported to high-res PNG. Verify live rules (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "tp_dtg",
+      "url": "https://www.teepublic.com/blog/designing-for-dtg",
+      "title": "Designing for DTG — TeePublic",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    },
+    {
+      "id": "tp_dimensions",
+      "url": "https://api.teepublic.com/blog/designing-for-specific-product-dimensions",
+      "title": "Designing for Specific Product Dimensions — TeePublic",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "teepublic.transparent_png",
+      "rule_title": "Transparent PNG, 8-bit, 150/300 DPI, ≥40% opacity",
+      "rule_text_summary": "The uploader requires a PNG with a transparent background, at least 40% opacity, 8-bit colour, at 150 or 300 DPI.",
+      "category": "technical",
+      "severity": "blocker",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "format_support", "accepted": ["png"]},
+      "limitations": "This tool exports a transparent PNG from the vector.",
+      "source_url": "https://www.teepublic.com/blog/designing-for-dtg",
+      "source_title": "Designing for DTG — TeePublic",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "teepublic.dimensions",
+      "rule_title": "Min 1500×1995 px; 5000×5500 px to enable all products",
+      "rule_text_summary": "Recommended minimum dimensions are at least 1500×1995 px (excluding outer transparent pixels); to enable all products the file must be at least 5000×5500 px.",
+      "category": "file_technical",
+      "severity": "warning",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "min_export_px", "recommend_w": 5000, "recommend_h": 5500, "min_w": 1500, "min_h": 1995},
+      "limitations": "Vectors scale cleanly; set a large export size to enable all products.",
+      "source_url": "https://api.teepublic.com/blog/designing-for-specific-product-dimensions",
+      "source_title": "Designing for Specific Product Dimensions — TeePublic",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "teepublic.ip_content",
+      "rule_title": "Original artwork / content & IP policy",
+      "rule_text_summary": "Designs must be the artist's own work and comply with TeePublic's content and intellectual-property policies.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "pod_design"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "IP risk is a signal, not legal clearance.",
+      "source_url": "https://www.teepublic.com/blog/designing-for-dtg",
+      "source_title": "Designing for DTG — TeePublic",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "needs_review",
+      "version": "1.0.0"
+    }
+  ]
+}

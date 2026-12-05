@@ -1,0 +1,105 @@
+{
+  "platform": {
+    "slug": "etsy",
+    "name": "Etsy",
+    "marketplace_type": "marketplace_digital",
+    "enabled": true,
+    "accepts_vector_upload": true,
+    "notes": "Supports digital downloads (incl. SVG/PDF/EPS) and POD via production partners. Verify live rules (spec §21)."
+  },
+  "sources": [
+    {
+      "id": "etsy_creativity",
+      "url": "https://www.etsy.com/legal/creativity",
+      "title": "Creativity Standards (House Rules) — Etsy",
+      "source_type": "official_policy",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    },
+    {
+      "id": "etsy_ip",
+      "url": "https://www.etsy.com/legal/ip/",
+      "title": "Intellectual Property Policy — Etsy",
+      "source_type": "official_policy",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    },
+    {
+      "id": "etsy_digital_files",
+      "url": "https://help.etsy.com/hc/en-us/articles/115015628347-How-to-Add-Files-to-a-Digital-Listing",
+      "title": "How to Manage Your Digital Listings — Etsy Help",
+      "source_type": "official_help",
+      "checked_at": "2026-12-05",
+      "published_at": null,
+      "status": "verified"
+    }
+  ],
+  "rules": [
+    {
+      "id": "etsy.digital_file_limits",
+      "rule_title": "Up to 5 digital files, max 20 MB each",
+      "rule_text_summary": "An instant-download digital listing may include up to five files, with a maximum size of 20 MB per file. Supported file types include common vector and document formats.",
+      "category": "file_technical",
+      "severity": "critical",
+      "applicability": {"asset_type": "digital_download"},
+      "implementation_logic": {"type": "max_file_bytes", "max_bytes": 20971520},
+      "limitations": "Limit is per file; large vectors or bundles may need compression or splitting.",
+      "source_url": "https://help.etsy.com/hc/en-us/articles/115015628347-How-to-Add-Files-to-a-Digital-Listing",
+      "source_title": "How to Manage Your Digital Listings — Etsy",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "etsy.designed_by_seller",
+      "rule_title": "Must be the seller's own original design",
+      "rule_text_summary": "Digital downloads must be the seller's own original design (seller-prompted AI creations included). Reselling files the seller did not create or design does not qualify.",
+      "category": "content",
+      "severity": "blocker",
+      "applicability": {"asset_type": "digital_download"},
+      "implementation_logic": {"type": "rights_declared"},
+      "limitations": "Originality is declared by the seller; the tool provides IP risk signals only.",
+      "source_url": "https://www.etsy.com/legal/creativity",
+      "source_title": "Creativity Standards — Etsy",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "etsy.ip_policy",
+      "rule_title": "Intellectual property policy (no infringement)",
+      "rule_text_summary": "Every element sold (including fonts, graphics and mockups) must be owned or licensed by the seller. Etsy removes infringing listings and terminates repeat infringers.",
+      "category": "intellectual_property",
+      "severity": "blocker",
+      "applicability": {"asset_type": "any"},
+      "implementation_logic": {"type": "metadata_trademark_scan"},
+      "limitations": "Trademark/character detection is a risk signal, not a legal determination.",
+      "source_url": "https://www.etsy.com/legal/ip/",
+      "source_title": "Intellectual Property Policy — Etsy",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    },
+    {
+      "id": "etsy.production_partner",
+      "rule_title": "Production partner disclosure (for POD physical items)",
+      "rule_text_summary": "Sellers using a third party to produce or print their original designs must disclose production partners per Etsy policy.",
+      "category": "account",
+      "severity": "warning",
+      "applicability": {"asset_type": "physical_pod"},
+      "implementation_logic": {"type": "manual_review", "prompt": "If using a production partner, have you disclosed it in your shop settings?"},
+      "limitations": "Shop-level disclosure outside this tool.",
+      "source_url": "https://www.etsy.com/legal/sellers/",
+      "source_title": "Seller Policy (House Rules) — Etsy",
+      "source_published_at": null,
+      "last_verified_at": "2026-12-05",
+      "verification_status": "verified",
+      "version": "1.0.0"
+    }
+  ]
+}

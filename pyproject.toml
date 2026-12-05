@@ -1,0 +1,11 @@
+[project]
+name = "vmip"
+version = "1.0.0"
+description = "Vector Market Intelligence Platform — raster-to-vector + microstock/POD intelligence"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]

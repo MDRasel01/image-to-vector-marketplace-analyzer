@@ -1,0 +1,7 @@
+{
+  "name": "vmip-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Planned Next.js frontend (deferred). Shipped UI is backend/vmip/web/static.",
+  "scripts": {"dev": "echo 'Deferred scaffold — use the served SPA at http://localhost:8000'"}
+}
