@@ -18,16 +18,24 @@ h1{font-size:24px;margin:8px 0 4px} h2{font-size:18px;margin-top:24px} h3{margin
 #nav button.active{color:#fff;background:var(--accent2);border-color:var(--accent)}
 main{max-width:1520px;margin:22px auto;padding:0 18px}
 .panel{display:none} .panel.active{display:block}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0;min-width:0}
 .grid{display:grid;gap:14px}
 .grid.two{grid-template-columns:1fr 1fr} .grid.cards{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-.vectorize-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.vectorize-layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.vectorize-sidebar{min-width:0}
 .vectorize-sidebar .box:first-child,.result-analysis-grid>.box{margin-top:0}
-.result-analysis-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.result-analysis-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start;min-width:0}
 .analysis-header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.table-wrap{overflow-x:auto}
-@media(max-width:1180px){.result-analysis-grid{grid-template-columns:1fr}}
-@media(max-width:860px){.vectorize-layout{grid-template-columns:1fr}.grid.two{grid-template-columns:1fr}}
+.table-wrap{overflow-x:auto;max-width:100%}
+#inlineAnalysis table{font-size:12.5px}
+#inlineAnalysis th,#inlineAnalysis td{padding:7px 8px}
+@media(max-width:1380px){
+  .vectorize-layout{grid-template-columns:1fr}
+  .vectorize-sidebar{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .vectorize-sidebar .box{margin:0}
+}
+@media(max-width:1020px){.result-analysis-grid{grid-template-columns:1fr}}
+@media(max-width:860px){.vectorize-sidebar{grid-template-columns:1fr}.grid.two{grid-template-columns:1fr}}
 .cards .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 .cards .card .big{font-size:26px;font-weight:700}
 .dropzone{border:2px dashed var(--line);border-radius:var(--radius);padding:38px 16px;text-align:center;cursor:pointer;background:var(--panel)}
