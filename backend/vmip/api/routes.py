@@ -453,7 +453,7 @@ def download_artifact(artifact_id: str, format: str = "svg", width: int = 2048,
             data = render_png(svg, width=width)
             ct, ext = "image/png", "png"
         else:
-            res = export_artifact(svg, format)
+            res = export_artifact(svg, format, width=width)
             data, ct, ext = res.data, res.content_type, res.filename_ext
     except Exception as e:
         return _err("export_unavailable", str(e), 503)
@@ -473,7 +473,7 @@ def export_vector_stateless(body: VectorExportRequest):
             data = render_png(clean_svg, width=body.width)
             ct, ext = "image/png", "png"
         else:
-            res = export_artifact(clean_svg, fmt)
+            res = export_artifact(clean_svg, fmt, width=body.width)
             data, ct, ext = res.data, res.content_type, res.filename_ext
     except Exception as e:
         return _err("export_unavailable", str(e), 503)

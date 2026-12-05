@@ -16,7 +16,7 @@ except Exception:  # pragma: no cover
     _CAIRO = False
 
 
-SUPPORTED_EXPORTS = ["svg", "pdf", "eps", "png"]
+SUPPORTED_EXPORTS = ["svg", "pdf", "eps", "png", "psd"]
 
 
 @dataclass
@@ -53,7 +53,23 @@ def render_sanity_check(svg_text: str) -> dict:
         return {"renderer": "cairosvg", "ok": False, "message": f"Render failed: {e}"}
 
 
-def export_artifact(svg_text: str, fmt: str) -> ExportResult:
+def render_psd(svg_text: str, width: int = 2048) -> bytes:
+    """Render SVG to a valid Adobe Photoshop (.psd) 8-bit RGBA file."""
+    import io
+    import struct
+    from PIL import Image
+
+    png_bytes = render_png(svg_text, width=width)
+    im = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+    w, h = im.size
+    r, g, b, a = im.split()
+    header = struct.pack(">4sH6sHIIHH", b"8BPS", 1, b"\x00" * 6, 4, h, w, 8, 3)
+    sections = struct.pack(">III", 0, 0, 0)
+    body = struct.pack(">H", 0) + r.tobytes() + g.tobytes() + b.tobytes() + a.tobytes()
+    return header + sections + body
+
+
+def export_artifact(svg_text: str, fmt: str, width: int = 2048) -> ExportResult:
     fmt = fmt.lower()
     if fmt == "svg":
         return ExportResult(svg_text.encode("utf-8"), "image/svg+xml", "svg")
@@ -63,7 +79,10 @@ def export_artifact(svg_text: str, fmt: str) -> ExportResult:
         return ExportResult(cairosvg.svg2pdf(bytestring=svg_text.encode("utf-8")),
                             "application/pdf", "pdf")
     if fmt == "png":
-        return ExportResult(render_png(svg_text), "image/png", "png")
+        return ExportResult(render_png(svg_text, width=width), "image/png", "png")
+    if fmt == "psd":
+        return ExportResult(render_psd(svg_text, width=width),
+                            "image/vnd.adobe.photoshop", "psd")
     if fmt == "eps":
         # CairoSVG emits PostScript; EPS is encapsulated PostScript. We keep the
         # vector content and label it accurately (spec: verify, don't mislabel).

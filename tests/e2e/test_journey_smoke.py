@@ -22,6 +22,7 @@ def test_ui_layout_and_stateless_fallbacks(client):
     assert 'data-view="history"' not in html
     assert 'data-view="analysis" disabled' in html
     assert 'id="inlineAnalysis"' in html
+    assert '<option value="psd">' in html
 
     sample_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="80" height="80" fill="#4c8dff"/></svg>'
     exp = client.post("/api/v1/vector-export", json={"svg": sample_svg, "format": "svg", "filename": "test_vec"})
