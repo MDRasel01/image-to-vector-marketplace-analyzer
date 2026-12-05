@@ -12,8 +12,7 @@
   <nav id="nav">
     <button data-view="dashboard" class="active">Dashboard</button>
     <button data-view="vectorize">Vectorize</button>
-    <button data-view="analysis">Platform Analysis</button>
-    <button data-view="history">Submission History</button>
+    <button data-view="analysis" disabled title="Disabled by default — Platform Analysis is integrated beside the Result panel in Vectorize">Platform Analysis</button>
     <button data-view="rules">Rules Library</button>
     <button data-view="settings">Settings</button>
   </nav>
@@ -30,11 +29,11 @@
     <div id="dash-projects" class="list"></div>
   </section>
 
-  <!-- VECTORIZE -->
+  <!-- VECTORIZE + INLINE PLATFORM ANALYSIS -->
   <section data-panel="vectorize" class="panel">
-    <h1>Vectorize</h1>
-    <div class="grid two">
-      <div>
+    <h1>Vectorize &amp; Platform Analysis</h1>
+    <div class="vectorize-layout">
+      <div class="vectorize-sidebar">
         <div id="dropzone" class="dropzone">
           <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff" hidden>
           <p><b>Drop an image</b> or click to choose</p>
@@ -78,7 +77,7 @@
         </div>
       </div>
 
-      <div>
+      <div class="result-analysis-grid">
         <div id="result" class="box hidden">
           <h3>Result</h3>
           <div class="tabs">
@@ -91,45 +90,30 @@
           <div id="validationChecks" class="checks"></div>
           <div class="row">
             <button id="refineBtn" class="ghost">Refine (speckle/precision)</button>
-            <select id="exportFmt"><option>svg</option><option>pdf</option><option>eps</option><option>png</option></select>
+            <select id="exportFmt"><option value="svg">svg</option><option value="pdf">pdf</option><option value="eps">eps</option><option value="png">png</option></select>
             <button id="downloadBtn" class="primary">Download</button>
             <button id="toAnalysis" class="primary">Analyze platforms →</button>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- ANALYSIS -->
-  <section data-panel="analysis" class="panel">
-    <h1>Platform Analysis</h1>
-    <p id="analysisHint" class="muted">Vectorize an image first, then run analysis. Scores show evidence, confidence and data coverage.</p>
-    <div class="row">
-      <input id="metaTitle" placeholder="Title / subject (optional)" />
-      <input id="metaKeywords" placeholder="keywords, comma, separated" />
-      <button id="runAnalysisBtn" class="primary" disabled>Run analysis</button>
-    </div>
-    <div id="comparisonTable"></div>
-    <div id="platformDetail"></div>
-    <div class="row hidden" id="reportActions">
-      <a id="reportHtmlLink" class="ghost" target="_blank">Open full report (HTML)</a>
-      <a id="reportJsonLink" class="ghost" target="_blank">Report JSON</a>
-    </div>
-  </section>
-
-  <!-- HISTORY -->
-  <section data-panel="history" class="panel">
-    <h1>Submission History</h1>
-    <p class="muted">Record real approvals, rejections, downloads and sales. This first-party data is what later enables calibrated probability (disabled until gates pass).</p>
-    <div id="historyList" class="list"></div>
-    <div class="box">
-      <h3>Record an outcome</h3>
-      <div class="row">
-        <input id="soArtifact" placeholder="artifact id" />
-        <select id="soPlatform"></select>
-        <select id="soOutcome"><option>approved</option><option>rejected</option><option>pending</option></select>
-        <input id="soReason" placeholder="reason (taxonomy, optional)" />
-        <button id="soBtn" class="primary">Save outcome</button>
+        <div id="inlineAnalysis" class="box">
+          <div class="analysis-header">
+            <h3>Platform Analysis</h3>
+            <span class="small muted">Marketplace readiness &amp; opportunity</span>
+          </div>
+          <p id="analysisHint" class="muted small">Vectorize an image first, then run analysis. Scores show evidence, confidence and data coverage.</p>
+          <div class="row">
+            <input id="metaTitle" placeholder="Title / subject (optional)" />
+            <input id="metaKeywords" placeholder="keywords, comma, separated" />
+            <button id="runAnalysisBtn" class="primary" disabled>Run analysis</button>
+          </div>
+          <div id="comparisonTable" class="table-wrap"></div>
+          <div id="platformDetail"></div>
+          <div class="row hidden" id="reportActions">
+            <button id="reportHtmlBtn" class="ghost">Open full report (HTML)</button>
+            <button id="reportJsonBtn" class="ghost">Report JSON</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>

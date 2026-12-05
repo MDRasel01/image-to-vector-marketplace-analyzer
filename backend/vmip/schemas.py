@@ -57,12 +57,31 @@ class RefineRequest(BaseModel):
     remove_duplicate_paths: bool = True
 
 
+class VectorExportRequest(BaseModel):
+    svg: str = Field(min_length=1)
+    format: str = "svg"
+    width: int = 2048
+    filename: str = "vector"
+
+
+class VectorRefineStatelessRequest(BaseModel):
+    svg: str = Field(min_length=1)
+    remove_speckles: bool = True
+    speckle_area_threshold: float = 2.0
+    reduce_precision: bool = True
+    precision: int = 2
+    remove_duplicate_paths: bool = True
+
+
 class AnalysisJobCreate(BaseModel):
     artifact_id: str
     platforms: list[str] | None = None
     metadata: dict | None = None
     manual_answers: dict | None = None
     export_px: dict | None = None
+    svg_content: str | None = None
+    image_class: str | None = None
+    rights_declaration: str | None = None
 
 
 class SubmissionOutcomeCreate(BaseModel):

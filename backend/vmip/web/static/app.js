@@ -1,7 +1,15 @@
 "use strict";
-// VMIP frontend — talks to the real /api/v1 backend. No placeholder buttons.
+// VMIP frontend — talks to the real /api/v1 backend.
 const API = "/api/v1";
-const state = { asset: null, artifact: null, report: null, platforms: [], classification: null };
+const state = {
+  asset: null,
+  artifact: null,
+  svgContent: null,
+  rights: null,
+  report: null,
+  platforms: [],
+  classification: null,
+};
 
 function userEmail(){ return localStorage.getItem("vmip_email") || "demo@vmip.local"; }
 async function api(path, opts={}){
@@ -10,23 +18,32 @@ async function api(path, opts={}){
   const r = await fetch(API+path, Object.assign({headers}, opts));
   const ct = r.headers.get("content-type")||"";
   const data = ct.includes("application/json") ? await r.json() : await r.text();
-  if(!r.ok) throw new Error((data && data.message) || r.statusText);
+  if(!r.ok) throw new Error((data && (data.message || data.detail)) || r.statusText);
   return data;
 }
-function el(html){ const t=document.createElement("template"); t.innerHTML=html.trim(); return t.content.firstChild; }
 function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.remove("hidden"); setTimeout(()=>t.classList.add("hidden"),2600); }
 function badge(s){ return `<span class="badge ${s}">${s}</span>`; }
+function triggerBlobDownload(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
 
 // ---- navigation
 document.querySelectorAll("#nav button").forEach(b=>{
   b.onclick=()=>{
+    if(b.disabled) return;
     document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));
     b.classList.add("active");
     const v=b.dataset.view;
     document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active", p.dataset.panel===v));
     if(v==="dashboard") loadDashboard();
-    if(v==="analysis") refreshAnalysisHint();
-    if(v==="history") loadHistory();
+    if(v==="vectorize") refreshAnalysisHint();
     if(v==="rules") loadRules();
     if(v==="settings") loadSettings();
   };
@@ -64,7 +81,7 @@ async function uploadFile(file){
   try{
     toast("Uploading & classifying…");
     const a = await api("/assets", {method:"POST", body:fd});
-    state.asset=a; state.artifact=null; state.classification=a.classification;
+    state.asset=a; state.artifact=null; state.svgContent=null; state.rights=null; state.report=null; state.classification=a.classification;
     const c=a.classification||{};
     document.getElementById("uploadInfo").classList.remove("hidden");
     document.getElementById("uploadInfo").innerHTML=`
@@ -74,6 +91,10 @@ async function uploadFile(file){
     document.getElementById("controls").classList.remove("hidden");
     if(c.recommended_preset) document.getElementById("preset").value=c.recommended_preset;
     document.getElementById("rightsState").textContent="Rights: not declared";
+    document.getElementById("comparisonTable").innerHTML="";
+    document.getElementById("platformDetail").innerHTML="";
+    document.getElementById("reportActions").classList.add("hidden");
+    refreshAnalysisHint();
   }catch(e){ toast("Upload failed: "+e.message); }
 }
 
@@ -83,9 +104,11 @@ async function uploadFile(file){
 document.getElementById("rightsBtn").onclick=async()=>{
   const basis=prompt("Rights basis: original | licensed | public_domain | other","original");
   if(!basis) return;
-  try{ await api(`/assets/${state.asset.id}/rights`,{method:"POST",json:{basis}});
-    document.getElementById("rightsState").textContent="Rights: "+basis; toast("Rights recorded"); }
-  catch(e){ toast(e.message); }
+  try{
+    await api(`/assets/${state.asset.id}/rights`,{method:"POST",json:{basis}});
+    state.rights=basis;
+    document.getElementById("rightsState").textContent="Rights: "+basis; toast("Rights recorded");
+  }catch(e){ toast(e.message); }
 };
 
 // ---- vectorize: run
@@ -101,7 +124,17 @@ document.getElementById("vectorizeBtn").onclick=async()=>{
       preset:document.getElementById("preset").value, params, preprocess}});
     currentJob=job.id;
     document.getElementById("progress").classList.remove("hidden");
-    pollJob();
+    document.getElementById("progressFill").style.width=(job.progress||0)+"%";
+    document.getElementById("progressState").textContent=`${job.status} (${job.progress||0}%)`;
+    if(job.status==="completed" && job.artifact_id){
+      state.artifact=job.artifact_id;
+      await showResult(job.artifact_id);
+      toast("Vectorization complete");
+    } else if(["failed","cancelled"].includes(job.status)){
+      toast("Job "+job.status+(job.error?": "+job.error:""));
+    } else {
+      pollJob();
+    }
   }catch(e){ toast(e.message); }
 };
 document.getElementById("cancelBtn").onclick=async()=>{ if(currentJob) await api(`/vector-jobs/${currentJob}/cancel`,{method:"POST"}); };
@@ -122,11 +155,9 @@ async function pollJob(){
   },500);
 }
 
-async function showResult(aid){
-  const a=await api(`/vector-artifacts/${aid}`);
+function renderArtifactSummary(a){
   const m=a.metrics||{};
   document.getElementById("result").classList.remove("hidden");
-  renderPreview("side");
   document.getElementById("metrics").innerHTML=[
     ["paths",m.path_count],["shapes",m.shape_count],["nodes",m.node_count],
     ["colors",m.color_count],["size",(Math.round((m.estimated_svg_bytes||0)/102.4)/10)+" KB"],
@@ -135,51 +166,176 @@ async function showResult(aid){
   const checks=(a.validation_report&&a.validation_report.checks)||[];
   document.getElementById("validationChecks").innerHTML=checks.map(c=>
     `<div class="check">${badge(c.ok?"pass":(c.level==="blocker"?"fail":"warning"))}<div><b>${c.id}</b> <span class="muted">${c.level}</span><br>${c.message}</div></div>`).join("");
+}
+
+async function showResult(aid){
+  const a=await api(`/vector-artifacts/${aid}`);
+  if(a.svg){
+    state.svgContent = a.svg;
+  } else {
+    try{ state.svgContent = await api(`/vector-artifacts/${aid}/svg`); }catch(_){}
+  }
+  renderArtifactSummary(a);
+  renderPreview("side");
   document.querySelectorAll("[data-rtab]").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("[data-rtab]").forEach(x=>x.classList.remove("active")); b.classList.add("active"); renderPreview(b.dataset.rtab);
   });
+  refreshAnalysisHint();
 }
+
 async function renderPreview(tab){
   const area=document.getElementById("previewArea"); const aid=state.artifact; area.classList.remove("single");
   if(tab==="side"){
-    area.innerHTML=`<img src="${state.asset.preview_url}"><img src="${API}/vector-artifacts/${aid}/preview.png?width=512&_=${Date.now()}">`;
+    area.innerHTML=`<img src="${state.asset.preview_url}"><img src="${API}/vector-artifacts/${aid}/preview.png?width=512&_=${Date.now()}" onerror="this.style.display='none'">`;
   } else if(tab==="vector"){
-    area.classList.add("single"); const svg=await api(`/vector-artifacts/${aid}/svg`); area.innerHTML=svg;
+    area.classList.add("single");
+    if(state.svgContent){ area.innerHTML=state.svgContent; return; }
+    try{
+      const svg=await api(`/vector-artifacts/${aid}/svg`);
+      state.svgContent=svg;
+      area.innerHTML=svg;
+    }catch(e){ toast("Preview failed: "+e.message); }
   } else {
-    area.classList.add("single"); const svg=await api(`/vector-artifacts/${aid}/outline.svg`); area.innerHTML=svg;
+    area.classList.add("single");
+    try{
+      const svg=await api(`/vector-artifacts/${aid}/outline.svg`);
+      area.innerHTML=svg;
+    }catch(e){
+      if(state.svgContent) area.innerHTML=state.svgContent;
+      else toast("Outline preview unavailable");
+    }
   }
 }
+
 document.getElementById("refineBtn").onclick=async()=>{
-  try{ const r=await api(`/vector-artifacts/${state.artifact}/refine`,{method:"POST",json:{}});
-    state.artifact=r.id; await showResult(r.id);
-    toast(`Refined v${r.version}: -${r.refine_stats.removed_speckles} speckles, -${r.refine_stats.removed_duplicates} dup paths`);
+  if(!state.artifact && !state.svgContent) return;
+  try{
+    let r;
+    try{
+      r=await api(`/vector-artifacts/${state.artifact}/refine`,{method:"POST",json:{}});
+      state.artifact=r.id;
+      if(r.svg) state.svgContent=r.svg;
+      await showResult(r.id);
+    }catch(err){
+      if(!state.svgContent) throw err;
+      r=await api("/vector-refine",{method:"POST",json:{svg:state.svgContent}});
+      state.svgContent=r.svg;
+      renderArtifactSummary(r);
+      const activeTab=document.querySelector("[data-rtab].active")?.dataset.rtab || "vector";
+      renderPreview(activeTab);
+      refreshAnalysisHint();
+    }
+    toast(`Refined: -${r.refine_stats.removed_speckles} speckles, -${r.refine_stats.removed_duplicates} dup paths`);
   }catch(e){ toast(e.message); }
 };
-document.getElementById("downloadBtn").onclick=()=>{
-  const fmt=document.getElementById("exportFmt").value;
-  window.open(`${API}/vector-artifacts/${state.artifact}/download?format=${fmt}`,"_blank");
-};
-document.getElementById("toAnalysis").onclick=()=>{ document.querySelector('#nav button[data-view="analysis"]').click(); };
 
-// ---- analysis
+document.getElementById("downloadBtn").onclick=async()=>{
+  if(!state.artifact && !state.svgContent) return toast("Vectorize an image first");
+  const fmt=document.getElementById("exportFmt").value;
+  const baseName=`vector_${(state.artifact||"export").slice(0,8)}`;
+
+  // 100% reliable client-side SVG download when SVG content is cached
+  if(fmt==="svg" && state.svgContent){
+    triggerBlobDownload(new Blob([state.svgContent], {type:"image/svg+xml;charset=utf-8"}), `${baseName}.svg`);
+    toast("Downloaded SVG");
+    return;
+  }
+
+  // Try stateful artifact download first; fall back to stateless /vector-export if instance rotated
+  try{
+    const resp = await fetch(`${API}/vector-artifacts/${state.artifact}/download?format=${fmt}`, {
+      headers: {"X-User-Email": userEmail()}
+    });
+    if(resp.ok){
+      const blob = await resp.blob();
+      triggerBlobDownload(blob, `${baseName}.${fmt}`);
+      toast(`Downloaded ${fmt.toUpperCase()}`);
+      return;
+    }
+  }catch(_){}
+
+  if(!state.svgContent){
+    return toast("Download failed: vector data not available");
+  }
+  try{
+    toast(`Exporting ${fmt.toUpperCase()}…`);
+    const resp = await fetch(`${API}/vector-export`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "X-User-Email": userEmail()},
+      body:JSON.stringify({svg: state.svgContent, format: fmt, filename: baseName})
+    });
+    if(!resp.ok){
+      const err = await resp.json().catch(()=>({}));
+      throw new Error(err.message || err.detail || resp.statusText);
+    }
+    const blob = await resp.blob();
+    triggerBlobDownload(blob, `${baseName}.${fmt}`);
+    toast(`Downloaded ${fmt.toUpperCase()}`);
+  }catch(e){ toast("Download failed: "+e.message); }
+};
+
+document.getElementById("toAnalysis").onclick=()=>{
+  const btn = document.getElementById("runAnalysisBtn");
+  if(!btn.disabled) btn.click();
+  document.getElementById("inlineAnalysis").scrollIntoView({behavior:"smooth", block:"nearest"});
+};
+
+// ---- inline platform analysis (beside Result)
 function refreshAnalysisHint(){
   const btn=document.getElementById("runAnalysisBtn");
-  if(state.artifact){ document.getElementById("analysisHint").textContent="Artifact ready: "+state.artifact.slice(0,8)+". Run analysis across all platforms."; btn.disabled=false; }
-  else { document.getElementById("analysisHint").textContent="Vectorize an image first, then run analysis."; btn.disabled=true; }
+  if(state.artifact || state.svgContent){
+    const label = state.artifact ? state.artifact.slice(0,8) : "ready";
+    document.getElementById("analysisHint").textContent=`Artifact ready (${label}). Run analysis across all platforms.`;
+    btn.disabled=false;
+  } else {
+    document.getElementById("analysisHint").textContent="Vectorize an image first, then run analysis. Scores show evidence, confidence and data coverage.";
+    btn.disabled=true;
+  }
 }
+
 document.getElementById("runAnalysisBtn").onclick=async()=>{
-  if(!state.artifact) return;
+  if(!state.artifact && !state.svgContent) return;
   const kws=document.getElementById("metaKeywords").value.split(",").map(s=>s.trim()).filter(Boolean);
   const title=document.getElementById("metaTitle").value;
   try{
     toast("Running platform analysis…");
-    const res=await api("/analysis-jobs",{method:"POST",json:{artifact_id:state.artifact,metadata:{title,keywords:kws}}});
-    state.report=res.report; renderComparison(res.report);
+    const res=await api("/analysis-jobs",{
+      method:"POST",
+      json:{
+        artifact_id: state.artifact || "stateless",
+        metadata: {title, keywords: kws},
+        svg_content: state.svgContent || null,
+        image_class: state.asset ? state.asset.image_class : null,
+        rights_declaration: state.rights || null,
+      }
+    });
+    state.report=res.report;
+    renderComparison(res.report);
     document.getElementById("reportActions").classList.remove("hidden");
-    document.getElementById("reportHtmlLink").href=`${API}/reports/${state.artifact}?format=html`;
-    document.getElementById("reportJsonLink").href=`${API}/reports/${state.artifact}?format=json`;
-  }catch(e){ toast(e.message); }
+  }catch(e){ toast("Analysis failed: "+e.message); }
 };
+
+document.getElementById("reportJsonBtn").onclick=()=>{
+  if(!state.report) return toast("Run analysis first");
+  const blob = new Blob([JSON.stringify(state.report, null, 2)], {type:"application/json"});
+  triggerBlobDownload(blob, `report_${(state.artifact||"vmip").slice(0,8)}.json`);
+};
+
+document.getElementById("reportHtmlBtn").onclick=async()=>{
+  if(!state.report) return toast("Run analysis first");
+  try{
+    const resp = await fetch(`${API}/reports/render-html`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "X-User-Email": userEmail()},
+      body:JSON.stringify(state.report)
+    });
+    if(!resp.ok) throw new Error(resp.statusText);
+    const html = await resp.text();
+    const url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
+    window.open(url, "_blank");
+  }catch(e){ toast("Report HTML failed: "+e.message); }
+};
+
 function renderComparison(report){
   const rows=report.platforms.map(p=>{
     const r=p.readiness,o=p.market_opportunity;
@@ -214,30 +370,6 @@ function renderPlatformDetail(slug){
     ${(p.sources||[]).map(s=>`<div class="small"><a href="${s.url}" target="_blank">${s.title}</a> — ${s.status}, checked ${s.checked_at||"n/a"}</div>`).join("")}
   </div>`;
 }
-
-// ---- history
-async function loadHistory(){
-  try{
-    state.platforms = state.platforms.length?state.platforms:await api("/platforms");
-    document.getElementById("soPlatform").innerHTML=state.platforms.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
-    if(state.artifact) document.getElementById("soArtifact").value=state.artifact;
-    const h=await api("/submission-history");
-    document.getElementById("historyList").innerHTML=h.length?h.map(s=>
-      `<div class="item">${badge(s.outcome==="approved"?"pass":s.outcome==="rejected"?"fail":"unknown")}
-       <b>${(state.platforms.find(p=>p.id===s.platform_id)||{}).name||s.platform_id}</b>
-       <span class="small muted">· artifact ${s.artifact_id.slice(0,8)} · ${s.reason||""} ${s.submitted_at||""}</span></div>`).join("")
-      : `<p class="muted">No outcomes recorded yet.</p>`;
-  }catch(e){ toast(e.message); }
-}
-document.getElementById("soBtn").onclick=async()=>{
-  try{ await api("/submission-outcomes",{method:"POST",json:{
-      artifact_id:document.getElementById("soArtifact").value,
-      platform_id:document.getElementById("soPlatform").value,
-      outcome:document.getElementById("soOutcome").value,
-      reason:document.getElementById("soReason").value||null}});
-    toast("Outcome saved"); loadHistory();
-  }catch(e){ toast(e.message); }
-};
 
 // ---- rules
 async function loadRules(){

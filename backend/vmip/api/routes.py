@@ -23,7 +23,8 @@ from ..models import (Asset, Platform, PerformanceOutcome, Project,
 from ..platform_intelligence import platforms as list_platform_meta, rules_for
 from ..report import report_to_html, report_to_json
 from ..schemas import (AnalysisJobCreate, PerformanceOutcomeCreate, ProjectCreate,
-                       RightsDeclaration, SubmissionOutcomeCreate, VectorJobCreate)
+                       RightsDeclaration, SubmissionOutcomeCreate, VectorExportRequest,
+                       VectorJobCreate, VectorRefineStatelessRequest)
 from ..services.image_classifier import classify_image
 from ..services.preprocessing import (PreprocessParams, make_thumbnail,
                                        preprocess, validate_upload)
@@ -224,6 +225,16 @@ def create_vector_job(body: VectorJobCreate, db: Session = Depends(get_db),
                                  "params": body.params or {},
                                  "preprocess": body.preprocess or {}})
     db.add(job); db.commit(); db.refresh(job)
+    if settings.environment == "production":
+        _run_vector_job(job.id)
+        db.expire_all()
+        job = db.get(VectorJob, job.id)
+        art = db.query(VectorArtifact).filter(VectorArtifact.job_id == job.id)\
+            .order_by(VectorArtifact.version.desc()).first()
+        return {"id": job.id, "asset_id": asset.id, "status": job.status,
+                "progress": job.progress, "error": job.error,
+                "artifact_id": art.id if art else None,
+                "warnings": (job.params_json or {}).get("engine_warnings", [])}
     submit(lambda jid=job.id: _run_vector_job(jid))
     return {"id": job.id, "asset_id": asset.id, "status": job.status, "progress": 0}
 
@@ -257,9 +268,15 @@ def cancel_vector_job(job_id: str, db: Session = Depends(get_db), user=Depends(d
 @router.get("/vector-artifacts/{artifact_id}")
 def get_artifact(artifact_id: str, db: Session = Depends(get_db), user=Depends(deps.current_user)):
     art = deps.owned_artifact(artifact_id, db, user)
+    svg_text = None
+    try:
+        svg_text = get_storage().get(art.storage_key).decode("utf-8")
+    except Exception:
+        pass
     return {"id": art.id, "job_id": art.job_id, "format": art.format,
             "version": art.version, "validation_status": art.validation_status,
-            "metrics": art.svg_metrics, "validation_report": art.validation_report}
+            "metrics": art.svg_metrics, "validation_report": art.validation_report,
+            "svg": svg_text}
 
 
 @router.get("/vector-artifacts/{artifact_id}/svg")
@@ -326,6 +343,8 @@ def refine(artifact_id: str, body: dict, db: Session = Depends(get_db),
     db.add(new_art); db.commit(); db.refresh(new_art)
     return {"id": new_art.id, "version": new_art.version, "refine_stats": stats,
             "validation_status": new_art.validation_status, "metrics": new_art.svg_metrics,
+            "validation_report": new_art.validation_report,
+            "svg": refined,
             "reverted_from": art.id}
 
 
@@ -347,6 +366,51 @@ def download_artifact(artifact_id: str, format: str = "svg", width: int = 2048,
         return _err("export_unavailable", str(e), 503)
     headers = {"Content-Disposition": f'attachment; filename="vector_{artifact_id[:8]}.{ext}"'}
     return StreamingResponse(BytesIO(data), media_type=ct, headers=headers)
+
+
+@router.post("/vector-export")
+def export_vector_stateless(body: VectorExportRequest):
+    """Stateless export fallback for serverless environments where /tmp is ephemeral."""
+    fmt = (body.format or "svg").lower()
+    if fmt not in SUPPORTED_EXPORTS:
+        return _err("bad_format", f"format must be one of {SUPPORTED_EXPORTS}", 422)
+    clean_svg = sanitize_svg(body.svg)
+    try:
+        if fmt == "png":
+            data = render_png(clean_svg, width=body.width)
+            ct, ext = "image/png", "png"
+        else:
+            res = export_artifact(clean_svg, fmt)
+            data, ct, ext = res.data, res.content_type, res.filename_ext
+    except Exception as e:
+        return _err("export_unavailable", str(e), 503)
+    safe_name = "".join(c for c in (body.filename or "vector") if c.isalnum() or c in ("-", "_")) or "vector"
+    headers = {"Content-Disposition": f'attachment; filename="{safe_name}.{ext}"'}
+    return StreamingResponse(BytesIO(data), media_type=ct, headers=headers)
+
+
+@router.post("/vector-refine")
+def refine_vector_stateless(body: VectorRefineStatelessRequest):
+    """Stateless refine fallback when an artifact is no longer in local /tmp storage."""
+    clean_input = sanitize_svg(body.svg)
+    params = RefineParams(
+        remove_speckles=body.remove_speckles,
+        speckle_area_threshold=body.speckle_area_threshold,
+        reduce_precision=body.reduce_precision,
+        precision=body.precision,
+        remove_duplicate_paths=body.remove_duplicate_paths,
+    )
+    refined, stats = refine_svg(clean_input, params)
+    refined = sanitize_svg(refined)
+    rep = validate_svg(refined)
+    rep.metrics["render_check"] = render_sanity_check(refined)
+    return {
+        "svg": refined,
+        "refine_stats": stats,
+        "validation_status": rep.status,
+        "metrics": rep.metrics,
+        "validation_report": rep.as_dict(),
+    }
 
 
 # -------------------------------------------------------------------- platforms
@@ -373,18 +437,40 @@ def get_platform_rules(slug: str):
 @router.post("/analysis-jobs")
 def create_analysis(body: AnalysisJobCreate, db: Session = Depends(get_db),
                     user=Depends(deps.current_user)):
-    art = deps.owned_artifact(body.artifact_id, db, user)
     slugs = body.platforms or [p["slug"] for p in list_platform_meta() if p["enabled"]]
-    # fetch original image for IP/metadata analysis
-    job = db.get(VectorJob, art.job_id)
-    asset = db.get(Asset, job.asset_id) if job else None
-    image_bytes = get_storage().get(asset.original_storage_key) if asset else b""
-    report = run_analysis(db, art, slugs, image_bytes=image_bytes,
-                          metadata_input=body.metadata, manual_answers=body.manual_answers,
-                          export_px=body.export_px, persist=True)
-    # store report JSON for later retrieval
-    get_storage().put(f"reports/{art.id}.json", report_to_json(report).encode("utf-8"))
-    return {"id": art.id, "status": "completed", "report": report}
+    try:
+        art = deps.owned_artifact(body.artifact_id, db, user)
+        job = db.get(VectorJob, art.job_id)
+        asset = db.get(Asset, job.asset_id) if job else None
+        image_bytes = get_storage().get(asset.original_storage_key) if asset else b""
+        report = run_analysis(db, art, slugs, image_bytes=image_bytes,
+                              metadata_input=body.metadata, manual_answers=body.manual_answers,
+                              export_px=body.export_px, persist=True)
+        get_storage().put(f"reports/{art.id}.json", report_to_json(report).encode("utf-8"))
+        return {"id": art.id, "status": "completed", "report": report}
+    except HTTPException as exc:
+        if exc.status_code != 404 or not body.svg_content:
+            raise
+        # Stateless fallback for ephemeral serverless containers: analyze directly from svg_content
+        clean_svg = sanitize_svg(body.svg_content)
+        vrep = validate_svg(clean_svg)
+        vrep.metrics["render_check"] = render_sanity_check(clean_svg)
+        synthetic_art = VectorArtifact(
+            id=body.artifact_id,
+            job_id="stateless",
+            format="svg",
+            storage_key="stateless",
+            svg_metrics=vrep.metrics,
+            validation_status=vrep.status,
+            validation_report=vrep.as_dict(),
+            version=1,
+        )
+        report = run_analysis(db, synthetic_art, slugs, image_bytes=b"",
+                              metadata_input=body.metadata, manual_answers=body.manual_answers,
+                              export_px=body.export_px, persist=False)
+        if body.image_class:
+            report["artwork_summary"]["image_class"] = body.image_class
+        return {"id": body.artifact_id, "status": "completed", "report": report}
 
 
 @router.get("/analysis-jobs/{artifact_id}")
@@ -408,6 +494,12 @@ def get_report(artifact_id: str, format: str = "json",
     if format == "html":
         return Response(content=report_to_html(report), media_type="text/html")
     return report
+
+
+@router.post("/reports/render-html")
+def render_report_html_stateless(report: dict):
+    """Stateless HTML report rendering from an in-memory report JSON object."""
+    return Response(content=report_to_html(report), media_type="text/html")
 
 
 # ---------------------------------------------------------------------- outcomes

@@ -39,9 +39,17 @@ def run_analysis(db: Session, artifact: VectorArtifact, platform_slugs: list[str
     job = db.get(VectorJob, artifact.job_id)
     asset = db.get(Asset, job.asset_id) if job else None
     metrics = artifact.svg_metrics or {}
+    def _num(val):
+        if val is None:
+            return None
+        try:
+            return int(float(str(val).replace("px", "").strip()))
+        except (TypeError, ValueError):
+            return None
+
     asset_info = {
-        "width": asset.width if asset else metrics.get("width"),
-        "height": asset.height if asset else metrics.get("height"),
+        "width": asset.width if asset else _num(metrics.get("width")),
+        "height": asset.height if asset else _num(metrics.get("height")),
         "rights_declaration": asset.rights_declaration if asset else None,
         "image_class": asset.image_class if asset else None,
     }
