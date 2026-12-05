@@ -440,4 +440,10 @@ async function loadSettings(){
 }
 
 // init
-loadDashboard();
+const _params = new URLSearchParams(window.location.search);
+if(_params.get("embed")==="1"){
+  document.body.classList.add("embed-mode");
+  document.querySelector('#nav button[data-view="vectorize"]')?.click();
+} else {
+  loadDashboard();
+}

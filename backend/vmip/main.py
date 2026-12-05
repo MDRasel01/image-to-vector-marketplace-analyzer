@@ -39,7 +39,7 @@ app.add_middleware(
 async def security_headers(request, call_next):
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+    resp.headers["Content-Security-Policy"] = "frame-ancestors *"
     resp.headers["Referrer-Policy"] = "no-referrer"
     return resp
 
